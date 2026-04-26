@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Research CPU Scheduling Lab</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="backdrop"></div>
+  <div class="app-shell">
+    <header class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Scheduling Workbench</p>
+        <h1>CPU Scheduling Lab</h1>
+        <p class="hero-text">
+          Model arrival streams, compare scheduling policies, inspect Gantt timelines,
+          and evaluate fairness, deadline misses, response time, and context-switch cost
+          from one dashboard.
+        </p>
+      </div>
+      <div class="hero-panel">
+        <div class="hero-metric">
+          <span>Algorithms</span>
+          <strong id="algorithmCount">-</strong>
+        </div>
+        <div class="hero-metric">
+          <span>Preset Workloads</span>
+          <strong id="presetCount">-</strong>
+        </div>
+        <div class="hero-metric">
+          <span>Current Workload</span>
+          <strong id="processCountHero">-</strong>
+        </div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="control-stack">
+        <article class="panel">
+          <div class="panel-heading">
+            <div>
+              <p class="kicker">Dataset</p>
+              <h2>Preset Workloads</h2>
+            </div>
+          </div>
+          <div class="field-grid">
+            <label>
+              <span>Preset</span>
+              <select id="presetSelect"></select>
+            </label>
+          </div>
+          <div class="button-row">
+            <button id="loadPresetButton" type="button">Load Preset</button>
+            <button id="clearWorkloadButton" type="button" class="ghost">Clear</button>
+          </div>
+          <p class="help-text" id="presetDescription">Choose a preset to load a curated workload.</p>
+        </article>
+
+        <article class="panel">
+          <div class="panel-heading">
+            <div>
+              <p class="kicker">Synthetic Data</p>
+              <h2>Generate Workload</h2>
+            </div>
+          </div>
+          <div class="field-grid two-up">
+            <label>
+              <span>Process Count</span>
+              <input id="syntheticCount" type="number" min="3" max="20" value="6">
+            </label>
+            <label>
+              <span>Arrival Spread</span>
+              <input id="syntheticSpread" type="number" min="2" max="40" value="10">
+            </label>
+            <label>
+              <span>Pattern</span>
+              <select id="syntheticPattern">
+                <option value="uniform">Uniform</option>
+                <option value="bursty">Bursty</option>
+                <option value="heavy-tail">Heavy Tail</option>
+              </select>
+            </label>
+            <label>
+              <span>Deadline Mode</span>
+              <select id="deadlineMode">
+                <option value="soft">Soft Deadlines</option>
+                <option value="tight">Tight Deadlines</option>
+                <option value="none">No Deadlines</option>
+              </select>
+            </label>
+          </div>
+          <div class="button-row">
+            <button id="generateButton" type="button">Generate Synthetic Workload</button>
+          </div>
+          <p class="help-text">Useful for creating repeatable experiments without editing every row manually.</p>
+        </article>
+
+        <article class="panel">
+          <div class="panel-heading">
+            <div>
+              <p class="kicker">Manual Editing</p>
+              <h2>Add Process</h2>
+            </div>
+          </div>
+          <div class="field-grid five-up">
+            <label>
+              <span>PID</span>
+              <input id="pidInput" type="number" min="1" placeholder="1">
+            </label>
+            <label>
+              <span>Arrival</span>
+              <input id="arrivalInput" type="number" min="0" placeholder="0">
+            </label>
+            <label>
+              <span>Burst</span>
+              <input id="burstInput" type="number" min="1" placeholder="4">
+            </label>
+            <label>
+              <span>Priority</span>
+              <input id="priorityInput" type="number" min="1" placeholder="2">
+            </label>
+            <label>
+              <span>Deadline</span>
+              <input id="deadlineInput" type="number" min="0" placeholder="Optional">
+            </label>
+          </div>
+          <div class="button-row">
+            <button id="addProcessButton" type="button">Add Process</button>
+          </div>
+          <p class="help-text">Lower priority values represent higher urgency.</p>
+        </article>
+
+        <article class="panel">
+          <div class="panel-heading">
+            <div>
+              <p class="kicker">Policy Builder</p>
+              <h2>Add Custom Policy</h2>
+            </div>
+          </div>
+          <div class="field-grid two-up">
+            <label>
+              <span>Policy Name</span>
+              <input id="policyNameInput" type="text" placeholder="Earliest Deadline First">
+            </label>
+            <label>
+              <span>Execution Mode</span>
+              <select id="policyModeInput"></select>
+            </label>
+            <label>
+              <span>Selection Rule</span>
+              <select id="policyRuleInput"></select>
+            </label>
+            <label id="policyQuantumWrap">
+              <span>Policy Quantum</span>
+              <input id="policyQuantumInput" type="number" min="1" value="2">
+            </label>
+          </div>
+          <div class="button-row">
+            <button id="addPolicyButton" type="button">Add Policy</button>
+          </div>
+          <p class="help-text" id="policyHelpText">
+            Add custom policies like EDF, custom priority schedulers, or alternative round-robin variants.
+          </p>
+          <div id="customPolicyList" class="custom-policy-list">
+            <div class="empty-state inline-empty">No custom policies added yet.</div>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-heading">
+            <div>
+              <p class="kicker">Experiment Design</p>
+              <h2>Algorithms And Settings</h2>
+            </div>
+          </div>
+          <div id="algorithmGrid" class="algorithm-grid"></div>
+          <div class="field-grid two-up compact-top">
+            <label>
+              <span>Round Robin Quantum</span>
+              <input id="quantumInput" type="number" min="1" value="2">
+            </label>
+            <label>
+              <span>Context Switch Cost</span>
+              <input id="contextSwitchInput" type="number" min="0" value="0">
+            </label>
+          </div>
+          <div class="button-row">
+            <button id="selectAllButton" type="button" class="ghost">Select All</button>
+            <button id="runButton" type="button">Run Selected Policies</button>
+            <button id="exportButton" type="button" class="ghost">Export Report</button>
+          </div>
+        </article>
+      </section>
+
+      <section class="results-stack">
+        <article class="panel">
+          <div class="panel-heading">
+            <div>
+              <p class="kicker">Workload Table</p>
+              <h2>Process Inventory</h2>
+            </div>
+            <div class="mini-pill" id="processCountBadge">0 processes</div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>PID</th>
+                  <th>Arrival</th>
+                  <th>Burst</th>
+                  <th>Priority</th>
+                  <th>Deadline</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="processTableBody">
+                <tr>
+                  <td colspan="6" class="empty-state">Load a preset or add a process to begin.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-heading">
+            <div>
+              <p class="kicker">Comparative Summary</p>
+              <h2>Experiment Overview</h2>
+            </div>
+          </div>
+          <div id="statusBanner" class="status-banner">Waiting for a simulation run.</div>
+          <div id="summaryCards" class="summary-cards">
+            <div class="summary-card">
+              <span>Workload Size</span>
+              <strong>-</strong>
+            </div>
+            <div class="summary-card">
+              <span>Composite Leader</span>
+              <strong>-</strong>
+            </div>
+            <div class="summary-card">
+              <span>Best Response</span>
+              <strong>-</strong>
+            </div>
+            <div class="summary-card">
+              <span>Best Fairness</span>
+              <strong>-</strong>
+            </div>
+          </div>
+          <div id="headline" class="headline-block">Run one or more policies to generate a comparative report.</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Policy</th>
+                  <th>Composite Score</th>
+                </tr>
+              </thead>
+              <tbody id="rankingTableBody">
+                <tr>
+                  <td colspan="3" class="empty-state">Ranking will appear after simulation.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <section id="simulationCards" class="simulation-cards">
+          <article class="panel panel-empty">
+            <h2>No simulation results yet</h2>
+            <p>Choose a workload, select one or more algorithms, and run the experiment.</p>
+          </article>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
